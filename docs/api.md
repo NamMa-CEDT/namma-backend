@@ -112,6 +112,9 @@ One river, all its stations (`reason: "match"`, `distance_km: null`). 404 if unk
 - `patients`/`pets` filter to shelters that accept them. `limit` 1–500 (default 50).
 - With lat/lon the list is the nearest `limit`, sorted by distance; without them `distance_km` is null.
 
+**Stale stations:** a station whose newest reading is more than 6 h old has `risk: null` (and does not count towards a
+river's `worst_tier`). `latest` still carries the old reading and its time; the web labels it stale.
+
 ## Flood (GISTDA satellite)
 
 GISTDA's flooded H3 cells (res 9, ~0.1 km² each) from the latest **3-day**, **7-day** and **30-day** satellite layers,
