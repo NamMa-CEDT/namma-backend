@@ -9,7 +9,7 @@ import psycopg
 from agent.geo import haversine_km
 from agent.risk import TIERS
 from api.common import ApiError, envelope, get_db
-from api.stations import _station_rows, _summary
+from api.stations import _fresh, _station_rows, _summary
 
 router = APIRouter()
 
@@ -28,7 +28,7 @@ def _rivers(conn: psycopg.Connection, where: str = "TRUE", params=()) -> list[di
     for key, members in by_key.items():
         if len(members) < MIN_STATIONS:
             continue
-        tiers = [r["risk_tier"] for r in members if r["risk_tier"] in TIERS]
+        tiers = [r["risk_tier"] for r in members if r["risk_tier"] in TIERS and _fresh(r)]
         basins: list[str] = []
         for r in members:
             if r["basin"] and r["basin"] not in basins:

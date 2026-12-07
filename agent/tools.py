@@ -77,7 +77,8 @@ def _nearest(conn, lat: float, lon: float, k: int) -> list[dict]:
             SELECT s.id, s.oldcode, s.name_th, r.risk_tier, e.approx_travel_hours,
                    (r.forecast_json->>'diff_wl_bank')::float AS diff_wl_bank
             FROM station_edges e JOIN stations s ON s.id = e.upstream_id
-            LEFT JOIN station_risk r ON r.station_id = s.id WHERE e.downstream_id = %s""", (c["id"],))
+            LEFT JOIN station_risk r ON r.station_id = s.id AND (r.forecast_json->>'reading_ts')::timestamptz >= %s
+            WHERE e.downstream_id = %s""", (datetime.now().astimezone() - timedelta(hours=FRESH_HOURS), c["id"]))
         out.append({
             "station_id": c["id"], "code": c["oldcode"], "name_th": c["name_th"], "river": c["river"],
             "province": c["province"], "amphoe": c["amphoe"], "agency": c["agency"],

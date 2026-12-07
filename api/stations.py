@@ -3,10 +3,13 @@
 Numbers come from the database only; distances are computed here with agent.geo.haversine_km.
 Route order matters: /nearest is registered before /{station_id}.
 """
+from datetime import datetime, timedelta
+
 from fastapi import APIRouter, Depends, Query
 import psycopg
 
 from agent.geo import haversine_km
+from agent.risk import FRESH_HOURS
 from api.common import ApiError, envelope, get_db
 
 router = APIRouter()
@@ -50,6 +53,13 @@ def _station_rows(conn: psycopg.Connection, where: str, params=()) -> list[dict]
     return conn.execute(f"{_STATION_SQL} WHERE {where} ORDER BY s.stem_order NULLS LAST, s.id", params).fetchall()
 
 
+def _fresh(r: dict) -> bool:
+    """The risk job skips a station once its newest reading is FRESH_HOURS old, leaving its last risk row behind.
+    That tier says nothing about now, so it is not served."""
+    ts = r["latest_ts"]
+    return ts is not None and datetime.now().astimezone() - ts <= timedelta(hours=FRESH_HOURS)
+
+
 def _summary(r: dict) -> dict:
     latest = None
     if r["latest_ts"] is not None:
@@ -57,7 +67,7 @@ def _summary(r: dict) -> dict:
                   "diff_wl_bank": r["latest_diff_wl_bank"], "situation_level": r["latest_situation_level"],
                   "discharge": r["latest_discharge"]}
     risk = None
-    if r["risk_tier"] is not None:
+    if r["risk_tier"] is not None and _fresh(r):
         risk = {"tier": r["risk_tier"], "trend_cm_per_hr": r["trend_cm_per_hr"],
                 "hours_to_bank": r["hours_to_bank"], "computed_at": r["risk_computed_at"]}
     return {**{k: r[k] for k in SUMMARY_KEYS}, "latest": latest, "risk": risk}
